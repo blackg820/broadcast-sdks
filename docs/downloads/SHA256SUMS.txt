@@ -1,4 +1,4 @@
-c943e9e0e560f5456dcb75f8664dd9ad9daefea3554a32481769e91bea5534ab  broadcast-sdk-csharp-v3.0.0.zip
+f822bd0cc209bf393e62d4556da50aeaf1e8577b1f5d8d3a111826db6b52e1a9  broadcast-sdk-csharp-v3.0.0.zip
 81176726755cfef59d6707d20b9816ff0908f9ef128e778b14e718b4bef73136  broadcast-sdk-dart-v3.0.0.zip
 2687a512ffe8a6a8dcedbbb90675e39761a645c136eb4141d51437afe1c9d251  broadcast-sdk-go-v3.0.0.zip
 50d493314bf12513ea4072369d32516aa6a95ad6cc66a372e845245f7b207c24  broadcast-sdk-java-v3.0.0.zip
