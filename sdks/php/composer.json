@@ -1,1 +1,16 @@
-{"name":"blackt/broadcast-sdk","description":"Official PHP OOP SDK for Broadcast SaaS API v3.0.0","type":"library","license":"MIT","version":"3.0.0","require":{"php":">=8.1","ext-curl":"*","ext-json":"*"},"autoload":{"psr-4":{"BroadcastSdk\\":"src/"}}}
+{
+  "name": "blackt/broadcast-sdk",
+  "description": "Official PHP OOP SDK for Broadcast SaaS API v3.0.0",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "BroadcastSdk\\": "src/"
+    }
+  }
+}

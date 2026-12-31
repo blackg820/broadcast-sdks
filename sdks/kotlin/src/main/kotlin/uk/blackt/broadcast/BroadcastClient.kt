@@ -8,6 +8,7 @@ import java.net.http.HttpResponse
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.Duration
+import java.util.Locale
 import java.util.concurrent.ThreadLocalRandom
 
 class BroadcastApiException(val statusCode: Int, message: String, val retryAfter: Int? = null) : RuntimeException(message)
@@ -32,7 +33,7 @@ class BroadcastClient(
     override fun toString(): String = "BroadcastClient(baseUrl='$baseUrl', apiKey='[REDACTED]')"
 
     fun request(method: String, path: String, jsonBody: String? = null, auth: Boolean = true): String {
-        val m = method.uppercase()
+        val m = method.toUpperCase(Locale.ROOT)
         val canRetry = m == "GET"
         val attempts = if (canRetry) 1 + maxOf(0, maxGetRetries) else 1
 
@@ -85,8 +86,8 @@ class BroadcastClient(
         private fun validateBaseUrl(raw: String): String {
             val cleaned = raw.trim().trimEnd('/')
             val uri = URI.create(cleaned)
-            val scheme = uri.scheme?.lowercase() ?: ""
-            val host = uri.host?.lowercase() ?: ""
+            val scheme = uri.scheme?.toLowerCase(Locale.ROOT) ?: ""
+            val host = uri.host?.toLowerCase(Locale.ROOT) ?: ""
             require((scheme == "https" || scheme == "http") && host.isNotEmpty()) { "baseUrl must be a valid https:// URL" }
             require(uri.userInfo == null) { "baseUrl must not contain embedded credentials" }
             require(scheme == "https" || host in LOOPBACK) { "HTTPS is required for non-localhost baseUrl" }

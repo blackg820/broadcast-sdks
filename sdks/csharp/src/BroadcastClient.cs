@@ -49,15 +49,15 @@ public sealed class BroadcastClient : IDisposable
             (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp) ||
             string.IsNullOrWhiteSpace(uri.Host))
         {
-            throw new ArgumentException("baseUrl must be a valid https:// URL", nameof(baseUrl));
+            throw new ArgumentException("baseUrl must be a valid https:// URL", nameof(raw));
         }
         if (!string.IsNullOrEmpty(uri.UserInfo))
         {
-            throw new ArgumentException("baseUrl must not contain embedded credentials", nameof(baseUrl));
+            throw new ArgumentException("baseUrl must not contain embedded credentials", nameof(raw));
         }
         if (uri.Scheme == Uri.UriSchemeHttp && !LoopbackHosts.Contains(uri.Host.Trim('[', ']')))
         {
-            throw new ArgumentException("HTTPS is required for non-localhost baseUrl", nameof(baseUrl));
+            throw new ArgumentException("HTTPS is required for non-localhost baseUrl", nameof(raw));
         }
         return cleaned;
     }

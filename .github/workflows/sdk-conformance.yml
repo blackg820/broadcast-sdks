@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        with: { php-version: "8.4", extensions: curl, json }
+        with: { php-version: "8.4", extensions: "curl, json" }
       - run: cd sdks/php && composer validate --strict && composer dump-autoload
       - run: python3 scripts/sdk_mock_server.py & sleep 1 && php sdks/php/tests/conformance_test.php
 
@@ -110,7 +110,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
       - run: cd sdks/dart && dart pub get && dart analyze
-      - run: python3 scripts/sdk_mock_server.py & sleep 1 && cd sdks/dart && dart test
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && cd sdks/dart && dart run test/conformance_test.dart
 
   sdk-rust-preview:
     runs-on: ubuntu-24.04
@@ -136,9 +136,7 @@ jobs:
           fi
 
   sdk-swift-preview:
-    runs-on: ubuntu-24.04
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - uses: swift-actions/setup-swift@v2
-        with: { swift-version: "5.9" }
       - run: cd sdks/swift && swift build && swift test
