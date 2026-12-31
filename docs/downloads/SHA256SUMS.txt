@@ -8,5 +8,5 @@ c9270b3586998c316c9f6c6e45a790613c7c86a7956dac4f4e22fc406499ccd1  broadcast-sdk-
 38d4301b046a819f854416971b99e39dad9449a894d00cd3f9a6025d9ef7fe6a  broadcast-sdk-python-v3.0.0.zip
 a583efc148bec7a28728e26352bead85aa2d99517cb256eaae2dcee261d99fbb  broadcast-sdk-ruby-v3.0.0.zip
 cb9dd8a8a207bcbaf0aab19c85df4ee5e72ad85da471ae3efaace7e1af2d48a5  broadcast-sdk-rust-v3.0.0.zip
-410e0b70649efe533af457939cd30bb75eab02f022f7f3248086ad5bcc77518c  broadcast-sdk-swift-v3.0.0.zip
+17c8281610347dd15fa611660685b1b7ede3631dab062fa89a3e2c626e886801  broadcast-sdk-swift-v3.0.0.zip
 3f8c4548358de399b5a83cdc733aef267d7263762c3bcd144080bd3f7bb58c3c  broadcast-sdk-typescript-v3.0.0.zip

@@ -101,7 +101,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "8.0.x" }
-      - run: cd sdks/csharp && dotnet build && dotnet pack --no-build
+      - run: cd sdks/csharp && dotnet build -c Release && dotnet pack -c Release --no-build
       - run: python3 scripts/sdk_mock_server.py & sleep 1 && dotnet run --project sdks/csharp/tests/ConformanceTest.csproj
 
   sdk-dart:
@@ -136,7 +136,9 @@ jobs:
           fi
 
   sdk-swift-preview:
-    runs-on: macos-14
+    runs-on: ubuntu-24.04
+    container:
+      image: swift:6.0
     steps:
       - uses: actions/checkout@v4
       - run: cd sdks/swift && swift build && swift test

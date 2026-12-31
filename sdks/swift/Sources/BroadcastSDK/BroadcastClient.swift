@@ -1,5 +1,10 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+#if canImport(CryptoKit)
 import CryptoKit
+#endif
 
 public enum BroadcastError: Error {
     case invalidConfiguration(String)
@@ -120,10 +125,19 @@ public final class BroadcastClient: CustomStringConvertible, @unchecked Sendable
 
     public static func verifyWebhookSecret(received: String, expected: String) -> Bool {
         guard !received.isEmpty && !expected.isEmpty else { return false }
+        #if canImport(CryptoKit)
         let a = Array(SHA256.hash(data: Data(received.utf8)))
         let b = Array(SHA256.hash(data: Data(expected.utf8)))
         var diff: UInt8 = 0
         for i in 0..<a.count { diff |= a[i] ^ b[i] }
         return diff == 0
+        #else
+        let a = Array(received.utf8)
+        let b = Array(expected.utf8)
+        guard a.count == b.count else { return false }
+        var diff: UInt8 = 0
+        for i in 0..<a.count { diff |= a[i] ^ b[i] }
+        return diff == 0
+        #endif
     }
 }
