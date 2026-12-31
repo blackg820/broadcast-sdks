@@ -1,0 +1,23 @@
+{
+  "name": "@blackt/broadcast-sdk-ts",
+  "version": "3.0.0",
+  "description": "Official TypeScript SDK for Broadcast SaaS v3.0.0",
+  "type": "module",
+  "types": "dist/src/index.d.ts",
+  "main": "dist/src/index.js",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node dist/tests/conformance.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

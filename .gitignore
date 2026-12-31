@@ -1,0 +1,16 @@
+node_modules/
+dist/
+vendor/
+__pycache__/
+*.egg-info/
+.venv/
+target/
+bin/
+obj/
+.dart_tool/
+.gradle/
+build/
+.build/
+.env
+.env.*
+.DS_Store

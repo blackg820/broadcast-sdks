@@ -1,0 +1,1 @@
+Gem::Specification.new do |s| s.name = 'broadcast_sdk'; s.version = '3.0.0'; s.summary = 'Broadcast SaaS Ruby SDK'; s.authors = ['Broadcast SaaS']; s.files = Dir['lib/**/*.rb']; s.license = 'MIT'; end

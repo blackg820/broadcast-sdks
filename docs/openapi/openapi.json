@@ -1,0 +1,1214 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Broadcast SaaS API",
+    "version": "3.0.0",
+    "description": "Public multi-tenant Telegram Broadcast SaaS API.\nAll operational endpoints enforce strict tenant authentication via hashed API keys\n(`X-API-Key` or `Authorization: Bearer <key>`), server-side bot ownership isolation,\nSSRF-protected recipient fetching, and tenant-scoped rate limits and quotas.\n",
+    "contact": {
+      "name": "Broadcast SaaS Support",
+      "url": "https://broadcast.blackt.uk"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://broadcast.blackt.uk",
+      "description": "Production API"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "Public health and metadata endpoints"
+    },
+    {
+      "name": "Broadcast",
+      "description": "Authenticated tenant broadcast control"
+    },
+    {
+      "name": "Bots",
+      "description": "Authenticated tenant-owned Telegram bots"
+    },
+    {
+      "name": "Campaigns",
+      "description": "Authenticated tenant campaign history and analytics"
+    },
+    {
+      "name": "Integrations",
+      "description": "Per-tenant cleanup callback integrations"
+    },
+    {
+      "name": "Webhooks",
+      "description": "Opaque secret-authenticated Telegram stop webhooks"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Tenant API key (format `bc_live_...`). Never pass in URL query strings."
+      },
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Alternative Authorization Bearer header."
+      }
+    },
+    "headers": {
+      "X-RateLimit-Limit": {
+        "description": "Maximum requests permitted per tenant per 60-second window.",
+        "schema": {
+          "type": "integer",
+          "example": 120
+        }
+      },
+      "X-RateLimit-Remaining": {
+        "description": "Remaining requests in the current 60-second window.",
+        "schema": {
+          "type": "integer",
+          "example": 118
+        }
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "timestamp"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "service": {
+            "type": "string",
+            "example": "broadcast-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "3.0.0-multitenant"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-31T08:00:00Z"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 401
+          },
+          "message": {
+            "type": "string",
+            "example": "Authentication required"
+          }
+        }
+      },
+      "TelegramUpdate": {
+        "type": "object",
+        "description": "Minimal Telegram Update containing the admin message or callback query.",
+        "properties": {
+          "message": {
+            "type": "object",
+            "properties": {
+              "message_id": {
+                "type": "integer",
+                "example": 42
+              },
+              "chat": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "example": 123456789
+                  }
+                }
+              },
+              "from": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "example": 123456789
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "BroadcastRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "update",
+          "type",
+          "process"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Telegram bot token belonging to the authenticated tenant.",
+            "example": "123456789:EXAMPLE_BOT_TOKEN"
+          },
+          "update": {
+            "$ref": "#/components/schemas/TelegramUpdate"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "copymessage",
+              "forwardmessage",
+              "sendmessage",
+              "sendphoto",
+              "sendvideo",
+              "sendaudio",
+              "senddocument",
+              "sendsticker",
+              "sendanimation",
+              "sendvoice",
+              "sendvideonote",
+              "sendpoll",
+              "sendlocation",
+              "sendcontact",
+              "pinmessage",
+              "delete",
+              "filter"
+            ],
+            "example": "copymessage"
+          },
+          "users_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTPS recipient list URL on an allowed public host (required unless type is delete).",
+            "example": "https://example.com/recipients.txt"
+          },
+          "process": {
+            "type": "string",
+            "enum": [
+              "run",
+              "stop"
+            ],
+            "example": "run"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en",
+              "ru",
+              "uk",
+              "pt-br",
+              "fr",
+              "fa",
+              "es",
+              "tr",
+              "de"
+            ],
+            "default": "en"
+          },
+          "pin": {
+            "type": "boolean",
+            "default": false
+          },
+          "speed": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 4
+          },
+          "text": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "parse_mode": {
+            "type": "string",
+            "enum": [
+              "HTML",
+              "MarkdownV2"
+            ]
+          },
+          "source_bot_id": {
+            "type": "integer",
+            "description": "Optional tenant-internal bot ID echoed in cleanup callbacks.",
+            "example": 1
+          }
+        }
+      },
+      "BroadcastResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "message": {
+            "type": "string",
+            "example": "Broadcast started"
+          },
+          "bot_id": {
+            "type": "string",
+            "example": "123456789"
+          },
+          "campaign_id": {
+            "type": "string",
+            "example": "cmp_0123456789abcdef01234567"
+          }
+        }
+      },
+      "StopRequest": {
+        "type": "object",
+        "description": "Supply either bot_id or token for a bot owned by the authenticated tenant.",
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "example": "123456789"
+          },
+          "token": {
+            "type": "string",
+            "example": "123456789:EXAMPLE_BOT_TOKEN"
+          },
+          "lang": {
+            "type": "string",
+            "example": "en"
+          }
+        }
+      },
+      "StopResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "bot_id"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "message": {
+            "type": "string",
+            "example": "Broadcast stopped"
+          },
+          "bot_id": {
+            "type": "string",
+            "example": "123456789"
+          }
+        }
+      },
+      "StatusResponse": {
+        "type": "object",
+        "required": [
+          "bot_id",
+          "running",
+          "message"
+        ],
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "example": "123456789"
+          },
+          "running": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "No active broadcast"
+          }
+        }
+      },
+      "TenantBot": {
+        "type": "object",
+        "required": [
+          "bot_record_id",
+          "tenant_id",
+          "telegram_bot_id",
+          "webhook_id",
+          "status"
+        ],
+        "properties": {
+          "bot_record_id": {
+            "type": "string",
+            "example": "bot_0123456789abcdef"
+          },
+          "tenant_id": {
+            "type": "string",
+            "example": "tenant_demo"
+          },
+          "telegram_bot_id": {
+            "type": "string",
+            "example": "123456789"
+          },
+          "username": {
+            "type": "string",
+            "example": "example_bot"
+          },
+          "bot_name": {
+            "type": "string",
+            "example": "Example Bot"
+          },
+          "webhook_id": {
+            "type": "string",
+            "example": "wh_0123456789abcdef0123456789abcdef"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "broadcast_count": {
+            "type": "integer",
+            "example": 5
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BotsListResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "bots"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "bots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantBot"
+            }
+          }
+        }
+      },
+      "Campaign": {
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "tenant_id",
+          "telegram_bot_id",
+          "type",
+          "status",
+          "started_at"
+        ],
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "example": "cmp_0123456789abcdef01234567"
+          },
+          "tenant_id": {
+            "type": "string",
+            "example": "tenant_demo"
+          },
+          "telegram_bot_id": {
+            "type": "string",
+            "example": "123456789"
+          },
+          "type": {
+            "type": "string",
+            "example": "copymessage"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "stopped",
+              "failed"
+            ]
+          },
+          "total_users": {
+            "type": "integer",
+            "example": 500
+          },
+          "sent": {
+            "type": "integer",
+            "example": 482
+          },
+          "failed": {
+            "type": "integer",
+            "example": 18
+          },
+          "permanent_failed": {
+            "type": "integer",
+            "example": 12
+          },
+          "cleaned": {
+            "type": "integer",
+            "example": 12
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "CampaignsListResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "campaigns"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Campaign"
+            }
+          }
+        }
+      },
+      "CampaignDetailResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "campaign"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          }
+        }
+      },
+      "CleanupIntegrationRequest": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "callback_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public HTTPS endpoint for HMAC-SHA256 signed permanent-failure callbacks.",
+            "example": "https://example.com/webhooks/broadcast-cleanup"
+          },
+          "secret": {
+            "type": "string",
+            "minLength": 16,
+            "description": "Shared HMAC-SHA256 secret (stored AES-256-GCM encrypted at rest).",
+            "example": "replace_with_32_byte_random_hex_secret"
+          }
+        }
+      },
+      "CleanupIntegrationResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "enabled"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 200
+          },
+          "message": {
+            "type": "string",
+            "example": "Cleanup integration updated"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "BroadcastTypeItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "supports_pin": {
+            "type": "boolean"
+          },
+          "supports_inline": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LanguageItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "native": {
+            "type": "string"
+          },
+          "rtl": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Service health check",
+        "operationId": "getHealth",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/types": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "List supported broadcast types",
+        "operationId": "listTypes",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "en"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Supported broadcast types",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BroadcastTypeItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/languages": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "List supported localization languages",
+        "operationId": "listLanguages",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Supported languages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LanguageItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/broadcast": {
+      "post": {
+        "tags": [
+          "Broadcast"
+        ],
+        "summary": "Start or stop a tenant-scoped broadcast",
+        "operationId": "sendBroadcast",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BroadcastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Broadcast started (or stopped when process=stop)",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BroadcastResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or disallowed users_url",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, revoked, or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bot owned by another tenant, expired subscription, or insufficient points",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A broadcast is already running for this bot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit or daily quota exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service shutting down or distributed lock/quota backend unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status/{bot_id}": {
+      "get": {
+        "tags": [
+          "Broadcast"
+        ],
+        "summary": "Check broadcast status for a tenant-owned bot",
+        "operationId": "getBroadcastStatus",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "description": "Numeric Telegram bot ID owned by the authenticated tenant.",
+            "schema": {
+              "type": "string",
+              "example": "123456789"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "en"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current broadcast status",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bot not found for authenticated tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stop": {
+      "post": {
+        "tags": [
+          "Broadcast"
+        ],
+        "summary": "Stop an active broadcast for a tenant-owned bot",
+        "operationId": "stopBroadcast",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Broadcast stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bot not owned by authenticated tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active broadcast for this bot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots": {
+      "get": {
+        "tags": [
+          "Bots"
+        ],
+        "summary": "List active Telegram bots owned by the authenticated tenant",
+        "operationId": "listBots",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tenant-owned bots (tokens are never returned)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotsListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/campaigns": {
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "List recent campaigns owned by the authenticated tenant",
+        "operationId": "listCampaigns",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent tenant campaigns (up to 50, newest first)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignsListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/campaigns/{id}": {
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Get details for a single tenant-owned campaign",
+        "operationId": "getCampaign",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "cmp_0123456789abcdef01234567"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Campaign not found for authenticated tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/integrations/cleanup": {
+      "put": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Configure tenant recipient-cleanup HMAC callback integration",
+        "operationId": "configureCleanupIntegration",
+        "security": [
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupIntegrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cleanup integration updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupIntegrationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or disallowed callback_url or short secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhook/{webhook_id}": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Receive Telegram stop callback_query via opaque webhook_id",
+        "operationId": "handleStopWebhook",
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "description": "Opaque non-secret webhook identifier from TenantBot.webhook_id.",
+            "schema": {
+              "type": "string",
+              "example": "wh_0123456789abcdef0123456789abcdef"
+            }
+          },
+          {
+            "name": "X-Telegram-Bot-Api-Secret-Token",
+            "in": "header",
+            "required": true,
+            "description": "Secret token verified via constant-time SHA-256 hash comparison.",
+            "schema": {
+              "type": "string",
+              "example": "example_webhook_secret_token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "callback_query": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "string",
+                        "example": "broadcast:stop"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook processed"
+          },
+          "400": {
+            "description": "Invalid webhook payload"
+          },
+          "401": {
+            "description": "Missing or invalid webhook secret"
+          }
+        }
+      }
+    }
+  }
+}

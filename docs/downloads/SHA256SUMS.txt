@@ -1,0 +1,12 @@
+21f6238e914106b5a3536e2cac7d82560ef95ef8f182bad9bb9c9033a8576dfd  broadcast-sdk-csharp-v3.0.0.zip
+2085231b86728ff94d18814398e5266cd3887f26392743f09e4681cad8d7adc8  broadcast-sdk-dart-v3.0.0.zip
+63ba3957c14a5590094b13e71b5b36d700bae319d4cd7663b861cec5904ffbb2  broadcast-sdk-go-v3.0.0.zip
+6c1093029d44ebb44a6d9027e819139bae1300daf67239e552afce5c9a41d630  broadcast-sdk-java-v3.0.0.zip
+c5025eed218ec8c2e9a88ee9b7f7f0301d5f4470864ee5e4bf5c5bb811843a44  broadcast-sdk-javascript-v3.0.0.zip
+1a4357e3344845813383c310d53982bb62e3588ab27de7b9b6a23b5828a00215  broadcast-sdk-kotlin-v3.0.0.zip
+76c6074b3b8e10d887e26749520ec48b0254a558d4151a7495a7d35e733cb3ed  broadcast-sdk-php-v3.0.0.zip
+5fe30e26fae685d8269484e8b96ec654fa3327df6a80c26ec8d2f7f3276ac22f  broadcast-sdk-python-v3.0.0.zip
+217893525a1a2d44ee3e9e1e0eb72b2d0c2dfd1b1ae295e885c23c5d7272bdd3  broadcast-sdk-ruby-v3.0.0.zip
+538100916ea89ee6e8bd5eca0e4bcf8ad376111c144c25982c61eb06d9a52316  broadcast-sdk-rust-v3.0.0.zip
+dc3ddf6c99b28f9029f7825ec8d9e8c0713fac1ce1085d0bf5d8e7efa25fe56d  broadcast-sdk-swift-v3.0.0.zip
+0cc70f69f76a3c0238ce0171b09784af81aea78c9a1256dfbdd939f4080decc7  broadcast-sdk-typescript-v3.0.0.zip

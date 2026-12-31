@@ -1,0 +1,144 @@
+name: Broadcast SaaS 12-Language SDK Conformance
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths: ["sdks/**", "docs/openapi/**", "scripts/sdk_mock_server.py"]
+  pull_request:
+    paths: ["sdks/**", "docs/openapi/**"]
+  workflow_dispatch:
+
+jobs:
+  openapi-and-security-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Validate OpenAPI and secret hygiene
+        run: |
+          pip install pyyaml
+          python3 scripts/validate_openapi_and_generate.py
+          python3 -c '
+          import pathlib, re, sys
+          pat = re.compile(r"bc_live_[0-9a-f]{32,}|:AA[A-Za-z0-9_-]{30,}")
+          for p in pathlib.Path("sdks").rglob("*"):
+              if p.is_file() and p.stat().st_size < 1_000_000:
+                  txt = p.read_text(errors="ignore")
+                  if pat.search(txt):
+                      sys.exit(f"FAIL: Real credential pattern detected in {p}")
+          print("SECRET_SCAN_PASS")
+          '
+      - name: Verify downloadable ZIP SHA256SUMS
+        run: cd docs/downloads && sha256sum -c SHA256SUMS.txt
+
+  sdk-php:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: curl, json }
+      - run: cd sdks/php && composer validate --strict && composer dump-autoload
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && php sdks/php/tests/conformance_test.php
+
+  sdk-python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install ./sdks/python
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && /tmp/venv/bin/python sdks/python/tests/test_conformance.py
+
+  sdk-go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.22" }
+      - run: cd sdks/go && go vet ./... && go test -v -race ./...
+
+  sdk-javascript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cd sdks/javascript && npm pack --dry-run
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && node sdks/javascript/tests/conformance.test.js
+
+  sdk-typescript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cd sdks/typescript && npm install --no-audit --no-fund && npx tsc && npm pack --dry-run
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && node sdks/typescript/dist/tests/conformance.test.js
+
+  sdk-ruby:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3" }
+      - run: cd sdks/ruby && gem build broadcast_sdk.gemspec
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && ruby sdks/ruby/tests/conformance_test.rb
+
+  sdk-java:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && javac -d /tmp/java_out sdks/java/src/main/java/uk/blackt/broadcast/BroadcastClient.java sdks/java/tests/ConformanceTest.java && java -cp /tmp/java_out ConformanceTest
+
+  sdk-csharp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - run: cd sdks/csharp && dotnet build && dotnet pack --no-build
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && dotnet run --project sdks/csharp/tests/ConformanceTest.csproj
+
+  sdk-dart:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: cd sdks/dart && dart pub get && dart analyze
+      - run: python3 scripts/sdk_mock_server.py & sleep 1 && cd sdks/dart && dart test
+
+  sdk-rust-preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cd sdks/rust && cargo test
+
+  sdk-kotlin-preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Compile and run Kotlin Preview SDK conformance
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq kotlin || true
+          if command -v kotlinc >/dev/null 2>&1; then
+            kotlinc sdks/kotlin/src/main/kotlin/uk/blackt/broadcast/BroadcastClient.kt sdks/kotlin/src/test/kotlin/uk/blackt/broadcast/ConformanceTest.kt -include-runtime -d /tmp/kotlin_conformance.jar
+            java -jar /tmp/kotlin_conformance.jar
+          else
+            echo "kotlinc unavailable" && exit 1
+          fi
+
+  sdk-swift-preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with: { swift-version: "5.9" }
+      - run: cd sdks/swift && swift build && swift test
